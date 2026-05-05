@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SISTEM KASIR DISNAKER - PRO MODE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;500;700&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --primary: #c026d3; 
+            --primary-glow: rgba(192, 38, 211, 0.4);
+            --secondary: #2dd4bf;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --info: #3b82f6;
+            --bg: #020617; 
+            --card-bg: rgba(15, 23, 42, 0.75);
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border: rgba(255, 255, 255, 0.1);
+            --glass: blur(16px) saturate(180%);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; cursor: default; }
+        button, .nav-item, .product-card, .qty-btn, a, .category-pill { cursor: pointer; }
+
+        body { 
+            background: var(--bg); 
+            background-image: radial-gradient(circle at 50% 0%, #1e1b4b 0%, transparent 50%);
+            color: var(--text-main); 
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        nav {
+            position: sticky; top: 0; z-index: 100;
+            background: rgba(2, 6, 23, 0.8);
+            backdrop-filter: var(--glass);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 5%;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+
+        .logo { 
+            font-family: 'Space Grotesk', sans-serif; 
+            font-weight: 700; font-size: 1.5rem; 
+            background: linear-gradient(to right, #fff, var(--primary));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            letter-spacing: -1px;
+        }
+
+        .nav-links { display: flex; gap: 0.5rem; }
+        .nav-item {
+            padding: 0.6rem 1.2rem; border-radius: 8px; font-size: 0.85rem; font-weight: 600;
+            color: var(--text-muted); transition: 0.3s;
+            border: 1px solid transparent;
+        }
+        .nav-item:hover { color: #fff; background: rgba(255,255,255,0.05); }
+        .nav-item.active { 
+            color: var(--primary); 
+            background: rgba(192, 38, 211, 0.1); 
+            border-color: rgba(192, 38, 211, 0.2); 
+        }
+
+        main { padding: 2rem 5%; max-width: 1400px; margin: 0 auto; }
+
+        .grid-pos { display: grid; grid-template-columns: 1fr 420px; gap: 2rem; align-items: start; }
+        @media (max-width: 1024px) { .grid-pos { grid-template-columns: 1fr; } }
+
+        .card {
+            background: var(--card-bg); backdrop-filter: var(--glass);
+            border: 1px solid var(--border); border-radius: 20px;
+            padding: 1.5rem; position: relative; overflow: hidden; height: fit-content;
+        }
+
+        .card::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+        }
+
+        .category-filter {
+            display: flex; gap: 8px; margin-bottom: 1.5rem; overflow-x: auto; padding-bottom: 10px;
+        }
+        .category-pill {
+            padding: 6px 16px; border-radius: 20px; border: 1px solid var(--border);
+            background: rgba(255,255,255,0.03); color: var(--text-muted);
+            font-size: 0.8rem; font-weight: 600; white-space: nowrap; transition: 0.2s;
+        }
+        .category-pill.active {
+            background: var(--primary); color: #fff; border-color: var(--primary);
+        }
+
+        .search-container { margin-bottom: 1rem; position: relative; }
+        .search-container input {
+            width: 100%; padding: 1rem 1.5rem; border-radius: 12px;
+            background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+            color: #fff; font-size: 1rem; outline: none; transition: 0.3s;
+            cursor: text;
+        }
+        .search-container input:focus { border-color: var(--primary); box-shadow: 0 0 20px var(--primary-glow); }
+
+        .catalog { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; }
+        .product-card {
+            background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 16px;
+            padding: 1rem; transition: 0.2s; position: relative;
+        }
+        .product-card:hover { transform: translateY(-5px); border-color: var(--primary); background: rgba(192,38,211,0.05); }
+        .product-card .cat-tag { font-size: 0.65rem; color: var(--primary); font-weight: 800; text-transform: uppercase; margin-bottom: 4px; display: block; }
+        .product-card h4 { font-size: 0.9rem; margin-bottom: 0.5rem; }
+        .product-card .price { color: var(--secondary); font-family: 'JetBrains Mono', monospace; font-weight: 700; }
+
+        .cart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+        .cart-items { max-height: 450px; overflow-y: auto; margin-bottom: 1rem; }
+        
+        .cart-item {
+            display: flex; flex-direction: column; gap: 8px;
+            padding: 1.2rem; border-radius: 16px; background: rgba(255,255,255,0.02); margin-bottom: 0.75rem;
+            border: 1px solid var(--border); transition: 0.2s;
+        }
+        
+        .cart-item-info { display: flex; justify-content: space-between; align-items: flex-start; }
+        .item-name { font-weight: 700; color: #fff; font-size: 0.95rem; line-height: 1.2; }
+        .item-price-unit { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+        .item-subtotal { text-align: right; font-family: 'JetBrains Mono', monospace; color: var(--secondary); font-weight: 700; }
+
+        .qty-wrapper { 
+            display: flex; justify-content: space-between; align-items: center; 
+            margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.05);
+        }
+        .qty-control { display: flex; align-items: center; gap: 8px; }
+        .qty-btn { width: 32px; height: 32px; border-radius: 8px; background: rgba(192, 38, 211, 0.2); border: 1px solid var(--primary); color: #fff; font-weight: bold; transition: 0.2s; }
+        .qty-btn:hover { background: var(--primary); }
+        
+        .qty-input {
+            width: 55px; height: 32px; border-radius: 8px; background: rgba(255,255,255,0.1);
+            border: 1px solid var(--border); color: #fff; text-align: center;
+            font-family: 'JetBrains Mono', monospace; font-weight: 600; outline: none;
+            cursor: text;
+        }
+        /* Menghilangkan panah spinner pada input number */
+        .qty-input::-webkit-inner-spin-button, 
+        .qty-input::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+
+        .btn-delete {
+            background: transparent; color: var(--danger); border: none; font-size: 0.7rem; 
+            font-weight: 700; cursor: pointer; text-transform: uppercase; opacity: 0.7;
+        }
+        .btn-delete:hover { opacity: 1; text-decoration: underline; }
+
+        .total-row { display: flex; justify-content: space-between; margin-top: 1rem; padding-top: 1rem; border-top: 2px dashed var(--border); }
+        .total-value { font-size: 1.8rem; font-family: 'JetBrains Mono', monospace; color: var(--primary); font-weight: 800; }
+
+        .btn {
+            width: 100%; padding: 1rem; border-radius: 12px; border: none; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 1px; transition: 0.3s;
+        }
+        .btn-primary { background: var(--primary); color: #fff; margin-top: 1rem; box-shadow: 0 4px 15px var(--primary-glow); }
+        .btn-primary:hover { filter: brightness(1.2); transform: scale(1.02); }
+        .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text-muted); }
+        .btn-ghost:hover { background: rgba(255,255,255,0.05); color: #fff; }
+        .btn-sm { padding: 6px 12px; font-size: 0.7rem; width: auto; border-radius: 8px; }
+
+        .data-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; min-width: 600px; }
+        th { text-align: left; padding: 1rem; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+        td { padding: 1rem; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px);
+            display: none; justify-content: center; align-items: center; z-index: 1000;
+        }
+        .modal-content { 
+            background: var(--bg); border: 1px solid var(--primary); padding: 2rem; 
+            border-radius: 24px; max-width: 480px; width: 95%; text-align: center;
+            max-height: 90vh; overflow-y: auto;
+        }
+
+        .form-group { margin-bottom: 1.2rem; text-align: left; }
+        .form-group label { display: block; margin-bottom: 0.5rem; font-size: 0.8rem; color: var(--text-muted); }
+        
+        .form-group input, .form-group select {
+            width: 100%; padding: 0.8rem; border-radius: 8px; background: rgba(30, 41, 59, 1);
+            border: 1px solid var(--border); color: #fff; outline: none; appearance: none;
+            cursor: pointer;
+        }
+        .form-group select option {
+            background-color: #1e293b; 
+            color: #fff;
+            padding: 10px;
+        }
+        .form-group select:focus {
+            border-color: var(--primary);
+        }
+
+        .detail-item-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 0.85rem;
+        }
+        .detail-item-row:last-child { border-bottom: none; }
+        .detail-label { text-align: left; }
+        .detail-val { text-align: right; font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade { animation: fadeIn 0.4s ease forwards; }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="logo">KALKULATOR DISNAKER</div>
+        <div class="nav-links">
+            <div class="nav-item active" onclick="showPage('pos')">KALKULATOR</div>
+            <div class="nav-item" onclick="showPage('history')">HISTORY</div>
+            <div class="nav-item" onclick="showPage('items')">DATABASE</div>
+        </div>
+    </nav>
+
+    <main>
+        <!-- POS PAGE -->
+        <section id="page-pos" class="animate-fade">
+            <div class="grid-pos">
+                <div class="card">
+                    <div class="search-container">
+                        <input type="text" id="pos-search" placeholder="Cari barang..." oninput="renderPOS()">
+                    </div>
+                    <div class="category-filter" id="category-filter-list"></div>
+                    <div class="catalog" id="pos-catalog"></div>
+                </div>
+
+                <div class="card">
+                    <div class="cart-header">
+                        <h3>Keranjang</h3>
+                        <button class="btn-ghost btn-sm" onclick="clearCart()">Reset</button>
+                    </div>
+                    <div style="background:rgba(192,38,211,0.05); border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:1rem;">
+                        <label style="display:block; font-size:0.7rem; color:var(--primary); font-weight:700; margin-bottom:4px;">STAFF</label>
+                        <input type="text" id="staff-name" placeholder="Nama Anda..." style="background:transparent; border:none; border-bottom:1px solid var(--primary); color:#fff; width:100%; outline:none; font-weight:600; cursor: text;">
+                    </div>
+                    <div class="cart-items" id="cart-list"></div>
+                    <div class="summary">
+                        <div class="total-row">
+                            <span style="font-weight: 700; color: var(--text-muted);">TOTAL</span>
+                            <span class="total-value" id="total-price">Rp 0</span>
+                        </div>
+                        <button class="btn btn-primary" onclick="processCheckout()" style="margin-top: 1.5rem;">Simpan Transaksi</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- HISTORY PAGE -->
+        <section id="page-history" class="animate-fade" style="display: none;">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h3>Riwayat Transaksi</h3>
+                    <button class="btn-ghost btn-sm" style="border-color: var(--danger); color: var(--danger);" onclick="hapusSemuaRiwayat()">Clear History</button>
+                </div>
+                <div class="data-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Waktu</th>
+                                <th>Nama Staff</th>
+                                <th>Item (Klik Detail)</th>
+                                <th>Total Bayar</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- DATABASE PAGE -->
+        <section id="page-items" class="animate-fade" style="display: none;">
+            <div class="grid-pos" style="grid-template-columns: 1fr 2fr;">
+                <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                    <div class="card">
+                        <h3>Kategori Baru</h3><br>
+                        <div class="form-group">
+                            <label>Nama Kategori Baru</label>
+                            <input type="text" id="new-category-name" placeholder="Masukkan Nama Kategori..." style="cursor: text;">
+                        </div>
+                        <button class="btn btn-primary" onclick="addNewCategory()">Tambah Kategori</button>
+                        <div id="category-list-manage" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 1rem;"></div>
+                    </div>
+                    <div class="card">
+                        <h3>Barang Baru</h3><br>
+                        <div class="form-group">
+                            <label>Nama Barang</label>
+                            <input type="text" id="new-item-name" placeholder="Masukkan Nama Barang..." style="cursor: text;">
+                        </div>
+                        <div class="form-group">
+                            <label>Kategori</label>
+                            <select id="new-item-category-select"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Harga</label>
+                            <input type="number" id="new-item-price" style="cursor: text;">
+                        </div>
+                        <button class="btn btn-primary" onclick="addNewItem()">Simpan Barang</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>Database Inventori</h3>
+                    <div class="data-container">
+                        <table>
+                            <thead>
+                                <tr><th>Nama Barang</th><th>Kategori</th><th>Harga</th><th>Aksi</th></tr>
+                            </thead>
+                            <tbody id="items-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL ALERT / DETAIL -->
+    <div class="modal-overlay" id="modalAlert">
+        <div class="modal-content animate-fade">
+            <div id="modalIcon" style="font-size:2.5rem; margin-bottom:1rem;">✅</div>
+            <h3 id="modalTitle" style="margin-bottom: 1rem;">Notifikasi</h3>
+            <div id="modalMsg" style="color: var(--text-muted); margin-bottom: 1.5rem; line-height: 1.5;"></div>
+            <button class="btn btn-primary" onclick="closeModal('modalAlert')">Tutup</button>
+        </div>
+    </div>
+
+    <!-- EDIT MODAL -->
+    <div class="modal-overlay" id="modalEdit">
+        <div class="modal-content animate-fade">
+            <h3>Edit Detail Barang</h3><br>
+            <input type="hidden" id="edit-item-index">
+            <div class="form-group">
+                <label>Nama Barang</label>
+                <input type="text" id="edit-item-name" style="cursor: text;">
+            </div>
+            <div class="form-group">
+                <label>Kategori</label>
+                <select id="edit-item-category"></select>
+            </div>
+            <div class="form-group">
+                <label>Harga</label>
+                <input type="number" id="edit-item-price" style="cursor: text;">
+            </div>
+            <div style="display: flex; gap: 10px; margin-top: 1rem;">
+                <button class="btn btn-ghost" onclick="closeModal('modalEdit')">Batal</button>
+                <button class="btn btn-primary" onclick="saveEditItem()">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data State
+        let categories = JSON.parse(localStorage.getItem('kd_cat')) || ["Makanan", "Minuman"];
+        let database = JSON.parse(localStorage.getItem('kd_db')) || [
+            { name: "Kopi Hitam", price: 5000, category: "Minuman" },
+            { name: "Roti Cokelat", price: 8000, category: "Makanan" }
+        ];
+        let history = JSON.parse(localStorage.getItem('kd_his')) || [];
+        let cart = [];
+        let filterCat = "Semua";
+
+        function sync() {
+            localStorage.setItem('kd_cat', JSON.stringify(categories));
+            localStorage.setItem('kd_db', JSON.stringify(database));
+            localStorage.setItem('kd_his', JSON.stringify(history));
+        }
+
+        // Navigation
+        function showPage(p) {
+            document.querySelectorAll('main section').forEach(s => s.style.display = 'none');
+            document.getElementById('page-' + p).style.display = 'block';
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            if(p === 'pos') { document.querySelectorAll('.nav-item')[0].classList.add('active'); renderPOS(); renderCatPills(); }
+            if(p === 'history') { document.querySelectorAll('.nav-item')[1].classList.add('active'); renderHistory(); }
+            if(p === 'items') { document.querySelectorAll('.nav-item')[2].classList.add('active'); renderCatManage(); renderItemsTable(); }
+        }
+
+        // --- POS Logic ---
+        function renderCatPills() {
+            const list = document.getElementById('category-filter-list');
+            list.innerHTML = '';
+            ["Semua", ...categories].forEach(c => {
+                const p = document.createElement('div');
+                p.className = `category-pill ${filterCat === c ? 'active' : ''}`;
+                p.innerText = c;
+                p.onclick = () => { filterCat = c; renderCatPills(); renderPOS(); };
+                list.appendChild(p);
+            });
+        }
+
+        function renderPOS() {
+            const catalog = document.getElementById('pos-catalog');
+            const search = document.getElementById('pos-search').value.toLowerCase();
+            catalog.innerHTML = '';
+            let data = database.filter(i => i.name.toLowerCase().includes(search));
+            if(filterCat !== "Semua") data = data.filter(i => i.category === filterCat);
+            data.forEach(item => {
+                const d = document.createElement('div');
+                d.className = 'product-card animate-fade';
+                d.innerHTML = `<span class="cat-tag">${item.category}</span><h4>${item.name}</h4><div class="price">Rp ${item.price.toLocaleString()}</div>`;
+                d.onclick = () => {
+                    const ex = cart.find(c => c.name === item.name);
+                    if(ex) ex.qty++; else cart.push({...item, qty: 1});
+                    renderCart();
+                };
+                catalog.appendChild(d);
+            });
+        }
+
+        function renderCart() {
+            const list = document.getElementById('cart-list');
+            list.innerHTML = ''; let totalOrder = 0;
+            if (cart.length === 0) list.innerHTML = '<div style="text-align:center; padding:1.5rem; color:var(--text-muted); font-size:0.8rem;">Pilih barang...</div>';
+            cart.forEach((item, idx) => {
+                const subtotal = item.price * item.qty;
+                totalOrder += subtotal;
+                const d = document.createElement('div');
+                d.className = 'cart-item animate-fade';
+                d.innerHTML = `
+                    <div class="cart-item-info">
+                        <div>
+                            <div class="item-name">${item.name}</div>
+                            <div class="item-price-unit">@ Rp ${item.price.toLocaleString()}</div>
+                        </div>
+                        <div class="item-subtotal">Rp ${subtotal.toLocaleString()}</div>
+                    </div>
+                    <div class="qty-wrapper">
+                        <div class="qty-control">
+                            <button class="qty-btn" onclick="updateQty(${idx}, -1)">-</button>
+                            <input type="number" class="qty-input" value="${item.qty}" oninput="manualQty(${idx}, this.value)" onblur="validateQty(${idx}, this.value)">
+                            <button class="qty-btn" onclick="updateQty(${idx}, 1)">+</button>
+                        </div>
+                        <button class="btn-delete" onclick="cart.splice(${idx},1); renderCart()">Hapus</button>
+                    </div>
+                `;
+                list.appendChild(d);
+            });
+            document.getElementById('total-price').innerText = `Rp ${totalOrder.toLocaleString()}`;
+        }
+
+        // Fungsi Update Qty via Tombol
+        function updateQty(idx, delta) {
+            cart[idx].qty += delta;
+            if(cart[idx].qty <= 0) cart.splice(idx, 1);
+            renderCart();
+        }
+
+        // Fungsi Update Qty via Ketik (Manual)
+        function manualQty(idx, value) {
+            let n = parseInt(value);
+            if (!isNaN(n) && n > 0) {
+                cart[idx].qty = n;
+                // Update tampilan subtotal & total tanpa re-render penuh agar kursor tidak hilang
+                updateCalculationOnly();
+            }
+        }
+
+        // Validasi saat kursor keluar dari input (jika kosong atau 0)
+        function validateQty(idx, value) {
+            let n = parseInt(value);
+            if (isNaN(n) || n <= 0) {
+                cart[idx].qty = 1;
+            }
+            renderCart(); // Render ulang untuk membersihkan input yang mungkin salah format
+        }
+
+        // Fungsi pembantu untuk update angka di UI saja saat mengetik
+        function updateCalculationOnly() {
+            let totalOrder = 0;
+            const itemsRow = document.querySelectorAll('.cart-item');
+            cart.forEach((item, idx) => {
+                const sub = item.price * item.qty;
+                totalOrder += sub;
+                // Update teks subtotal pada elemen yang sesuai
+                if(itemsRow[idx]) {
+                    itemsRow[idx].querySelector('.item-subtotal').innerText = `Rp ${sub.toLocaleString()}`;
+                }
+            });
+            document.getElementById('total-price').innerText = `Rp ${totalOrder.toLocaleString()}`;
+        }
+
+        function clearCart() { cart = []; renderCart(); document.getElementById('staff-name').value = ''; }
+
+        function processCheckout() {
+            const s = document.getElementById('staff-name').value.trim();
+            if(!s) return showModal('Peringatan', 'Harap masukkan nama petugas kasir!', '⚠️');
+            if(!cart.length) return showModal('Keranjang Kosong', 'Pilih barang terlebih dahulu.', '❌');
+            const total = parseInt(document.getElementById('total-price').innerText.replace(/\D/g,''));
+            const order = {
+                id: Date.now(),
+                time: new Date().toLocaleString(),
+                staff: s,
+                summary: cart.map(i => `${i.name} (${i.qty}x)`).join(', '),
+                items: JSON.parse(JSON.stringify(cart)),
+                total: total
+            };
+            history.unshift(order);
+            sync(); clearCart();
+            showModal('Berhasil', `Transaksi Rp ${total.toLocaleString()} disimpan.`, '💰');
+        }
+
+        // --- History Logic ---
+        function renderHistory() {
+            const b = document.getElementById('history-body');
+            b.innerHTML = '';
+            if (history.length === 0) {
+                b.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:2rem; color:var(--text-muted);">Belum ada riwayat transaksi</td></tr>';
+                return;
+            }
+            history.forEach((h, idx) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="font-size:0.75rem;">${h.time}</td>
+                    <td style="color:var(--primary); font-weight:600;">${h.staff}</td>
+                    <td style="font-size:0.8rem; color:var(--secondary); text-decoration: underline; cursor:pointer;" onclick="showHistoryDetail(${idx})">${h.summary}</td>
+                    <td style="font-weight:700; font-family: 'JetBrains Mono';">Rp ${h.total.toLocaleString()}</td>
+                `;
+                b.appendChild(tr);
+            });
+        }
+
+        function showHistoryDetail(idx) {
+            const h = history[idx];
+            let content = `
+                <div style="text-align:left; border-bottom: 1px dashed var(--border); padding-bottom: 10px; margin-bottom: 10px;">
+                    <div style="font-size: 0.75rem; color: var(--text-muted);">Kasir: <strong>${h.staff}</strong></div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted);">Waktu: ${h.time}</div>
+                </div>
+                <div style="margin-bottom: 15px;">
+            `;
+
+            h.items.forEach(item => {
+                const sub = item.price * item.qty;
+                content += `
+                    <div class="detail-item-row">
+                        <div class="detail-label">
+                            <div style="font-weight: 700; color: #fff;">${item.name}</div>
+                            <div style="font-size: 0.75rem; color: var(--text-muted);">${item.qty} x Rp ${item.price.toLocaleString()}</div>
+                        </div>
+                        <div class="detail-val">Rp ${sub.toLocaleString()}</div>
+                    </div>
+                `;
+            });
+
+            content += `
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(192, 38, 211, 0.1); padding: 12px; border-radius: 12px; border: 1px solid var(--primary);">
+                    <span style="font-weight: 800; color: var(--text-main);">TOTAL AKHIR</span>
+                    <span style="font-size: 1.2rem; font-weight: 800; color: var(--primary); font-family: 'JetBrains Mono';">Rp ${h.total.toLocaleString()}</span>
+                </div>
+            `;
+
+            showModal('Detail Transaksi', content, '📄');
+        }
+
+        function hapusSemuaRiwayat() { 
+            const pass = prompt("Ketik 'HAPUS' untuk mengonfirmasi penghapusan seluruh riwayat:");
+            if(pass === 'HAPUS') { 
+                history = []; sync(); renderHistory(); 
+                showModal('Dibersihkan', 'Seluruh riwayat telah dihapus.', '🗑️');
+            } 
+        }
+
+        // --- Database & Kategori Logic ---
+        function renderCatManage() {
+            const list = document.getElementById('category-list-manage');
+            const selectAdd = document.getElementById('new-item-category-select');
+            const selectEdit = document.getElementById('edit-item-category');
+            list.innerHTML = ''; selectAdd.innerHTML = ''; selectEdit.innerHTML = '';
+            categories.forEach((c, idx) => {
+                const pill = document.createElement('div');
+                pill.className = 'category-pill';
+                pill.innerHTML = `${c} <span onclick="categories.splice(${idx},1); sync(); renderCatManage()" style="color:var(--danger); margin-left:8px; cursor:pointer;">&times;</span>`;
+                list.appendChild(pill);
+                [selectAdd, selectEdit].forEach(s => {
+                    const o = document.createElement('option');
+                    o.value = c; o.innerText = c; s.appendChild(o);
+                });
+            });
+        }
+
+        function addNewCategory() {
+            const n = document.getElementById('new-category-name').value.trim();
+            if(!n || categories.includes(n)) return;
+            categories.push(n); sync(); renderCatManage();
+            document.getElementById('new-category-name').value = '';
+        }
+
+        function renderItemsTable() {
+            const b = document.getElementById('items-body'); b.innerHTML = '';
+            database.forEach((item, idx) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${item.name}</td><td><small>${item.category}</small></td>
+                    <td style="font-family:JetBrains Mono">Rp ${item.price.toLocaleString()}</td>
+                    <td>
+                        <div style="display:flex; gap:5px;">
+                            <button class="btn-ghost btn-sm" style="color:var(--secondary); border-color:var(--secondary)" onclick="openEditItem(${idx})">Edit</button>
+                            <button class="btn-ghost btn-sm" style="color:var(--danger); border-color:var(--danger)" onclick="database.splice(${idx},1); sync(); renderItemsTable()">Hapus</button>
+                        </div>
+                    </td>
+                `;
+                b.appendChild(tr);
+            });
+        }
+
+        function addNewItem() {
+            const n = document.getElementById('new-item-name').value.trim();
+            const c = document.getElementById('new-item-category-select').value;
+            const p = parseInt(document.getElementById('new-item-price').value);
+            if(!n || isNaN(p)) return;
+            database.push({name:n, category:c, price:p}); sync(); renderItemsTable();
+            document.getElementById('new-item-name').value = ''; document.getElementById('new-item-price').value = '';
+        }
+
+        function openEditItem(idx) {
+            const item = database[idx];
+            document.getElementById('edit-item-index').value = idx;
+            document.getElementById('edit-item-name').value = item.name;
+            document.getElementById('edit-item-category').value = item.category;
+            document.getElementById('edit-item-price').value = item.price;
+            document.getElementById('modalEdit').style.display = 'flex';
+        }
+
+        function saveEditItem() {
+            const idx = document.getElementById('edit-item-index').value;
+            const n = document.getElementById('edit-item-name').value.trim();
+            const c = document.getElementById('edit-item-category').value;
+            const p = parseInt(document.getElementById('edit-item-price').value);
+            if(!n || isNaN(p)) return;
+            database[idx] = { name: n, category: c, price: p };
+            sync(); renderItemsTable(); closeModal('modalEdit');
+        }
+
+        // --- Modals Utils ---
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+        function showModal(t, m, i) {
+            document.getElementById('modalTitle').innerText = t;
+            document.getElementById('modalMsg').innerHTML = m;
+            document.getElementById('modalIcon').innerText = i;
+            document.getElementById('modalAlert').style.display = 'flex';
+        }
+
+        window.onload = () => { renderPOS(); renderCatPills(); };
+    </script>
+</body>
+</html>
